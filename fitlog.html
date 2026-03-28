@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FitLog">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#161b22">
+<link rel="manifest" href="manifest.json">
+<title>FitLog - 健康管理</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #0d1117;
+  --bg2:      #161b22;
+  --bg3:      #21262d;
+  --border:   #30363d;
+  --text:     #e6edf3;
+  --text2:    #8b949e;
+  --strength: #f78166;
+  --hiit:     #ff9500;
+  --running:  #58a6ff;
+  --yoga:     #bc8cff;
+  --stretch:  #26d9b5;
+  --green:    #3fb950;
+  --nav-h:    56px;
+  --safe-b:   env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+/* =========== HEADER =========== */
+.header {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-logo {
+  font-size: 19px; font-weight: 800;
+  background: linear-gradient(135deg, #ff6b9d 0%, #bc8cff 60%, #58a6ff 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; letter-spacing: -0.5px;
+}
+.header-right { display: flex; align-items: center; gap: 8px; }
+.header-date  { color: var(--text2); font-size: 12px; }
+.streak-badge {
+  background: rgba(63,185,80,0.15); border: 1px solid rgba(63,185,80,0.3);
+  border-radius: 20px; padding: 3px 9px; font-size: 12px; color: var(--green); font-weight: 700;
+}
+
+/* =========== BOTTOM NAV =========== */
+.nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+  background: var(--bg2); border-top: 1px solid var(--border);
+  display: flex; padding-bottom: var(--safe-b);
+}
+.nav-btn {
+  flex: 1; padding: 8px 6px 6px; border: none; background: none;
+  color: var(--text2); cursor: pointer; font-size: 11px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-height: var(--nav-h); transition: color 0.15s;
+}
+.nav-btn .nav-icon { font-size: 22px; line-height: 1; }
+.nav-btn.active { color: #58a6ff; }
+.nav-btn:active { opacity: 0.65; }
+
+/* =========== CONTENT =========== */
+.content {
+  max-width: 680px; margin: 0 auto; padding: 16px 14px;
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 24px);
+}
+.tab { display: none; }
+.tab.active { display: block; }
+
+/* =========== CARD =========== */
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px 18px; margin-bottom: 14px;
+}
+.card-title {
+  font-size: 11px; font-weight: 700; color: var(--text2);
+  text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px;
+}
+
+/* =========== DATE PICKER ROW =========== */
+.date-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+  background: var(--bg3); border-radius: 12px; padding: 10px 14px;
+  border: 1px solid var(--border);
+}
+.date-row-label { font-size: 13px; color: var(--text2); font-weight: 600; white-space: nowrap; }
+.date-input {
+  flex: 1; background: transparent; border: none; color: var(--text);
+  font-size: 15px; font-weight: 700; outline: none; text-align: center; min-width: 0;
+}
+.date-input::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+.btn-today {
+  background: rgba(88,166,255,0.15); border: 1px solid rgba(88,166,255,0.3);
+  color: #58a6ff; border-radius: 8px; padding: 6px 11px;
+  font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.btn-today:active { opacity: 0.7; }
+
+/* =========== TYPE SELECTOR =========== */
+.type-selector { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 18px; }
+.type-btn {
+  grid-column: span 2;
+  padding: 12px 8px; border-radius: 12px; border: 2px solid var(--border);
+  background: var(--bg3); cursor: pointer; text-align: center;
+  transition: all 0.15s; user-select: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.type-btn.wide { grid-column: span 3; }
+.type-btn:active { transform: scale(0.95); }
+.type-btn .type-icon  { font-size: 26px; line-height: 1; }
+.type-btn .type-label { font-size: 12px; color: var(--text2); font-weight: 700; }
+.type-btn[data-type="strength"] .type-icon { font-size: 20px; }
+
+/* built-in active states */
+.type-btn.active[data-type="strength"] { border-color: var(--strength); background: rgba(247,129,102,0.12); }
+.type-btn.active[data-type="strength"] .type-label { color: var(--strength); }
+.type-btn.active[data-type="hiit"]     { border-color: var(--hiit); background: rgba(255,149,0,0.12); }
+.type-btn.active[data-type="hiit"]     .type-label { color: var(--hiit); }
+.type-btn.active[data-type="running"]  { border-color: var(--running); background: rgba(88,166,255,0.12); }
+.type-btn.active[data-type="running"]  .type-label { color: var(--running); }
+.type-btn.active[data-type="yoga"]     { border-color: var(--yoga); background: rgba(188,140,255,0.12); }
+.type-btn.active[data-type="yoga"]     .type-label { color: var(--yoga); }
+.type-btn.active[data-type="stretch"]  { border-color: var(--stretch); background: rgba(38,217,181,0.12); }
+.type-btn.active[data-type="stretch"]  .type-label { color: var(--stretch); }
+
+/* add type button */
+.type-btn-add {
+  grid-column: span 2;
+  padding: 12px 8px; border-radius: 12px; border: 2px dashed var(--border);
+  background: transparent; cursor: pointer; text-align: center;
+  transition: all 0.15s; user-select: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.type-btn-add:active { opacity: 0.6; transform: scale(0.95); }
+.type-btn-add .add-icon  { font-size: 22px; line-height: 1; color: var(--text2); }
+.type-btn-add .add-label { font-size: 12px; color: var(--text2); font-weight: 700; }
+
+/* =========== FORM =========== */
+.form-group { margin-bottom: 13px; }
+.form-label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 600; }
+.form-input {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 13px; color: var(--text);
+  font-size: 16px; outline: none; transition: border-color 0.2s; -webkit-appearance: none;
+}
+.form-input:focus { border-color: #58a6ff; box-shadow: 0 0 0 3px rgba(88,166,255,0.12); }
+.form-input::placeholder { color: var(--text2); }
+.form-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* =========== PRESET TAGS =========== */
+.preset-wrap   { margin-top: 8px; }
+.preset-scroll { display: flex; gap: 6px; flex-wrap: wrap; }
+.preset-tag {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 7px;
+  padding: 5px 11px; font-size: 12px; cursor: pointer; color: var(--text2);
+  white-space: nowrap; user-select: none; transition: all 0.15s;
+}
+.preset-tag:active { border-color: #58a6ff; color: var(--text); }
+.preset-label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.preset-label-row .form-label { margin-bottom: 0; }
+.preset-edit-btn {
+  background: none; border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text2); font-size: 11px; font-weight: 700; padding: 4px 9px;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.preset-edit-btn.editing { border-color: var(--green); color: var(--green); background: rgba(63,185,80,0.1); }
+.preset-edit-btn:active { opacity: 0.7; }
+.preset-tag.deletable { padding: 4px 4px 4px 10px; display: inline-flex; align-items: center; gap: 3px; }
+.tag-label { cursor: pointer; }
+.tag-del {
+  background: none; border: none; color: var(--text2); cursor: pointer;
+  font-size: 15px; padding: 0 3px; line-height: 1; border-radius: 4px;
+  min-width: 22px; min-height: 22px; display: flex; align-items: center; justify-content: center;
+}
+.tag-del:active { color: #f85149; background: rgba(248,81,73,0.15); }
+.preset-add-row { display: flex; gap: 7px; margin-top: 8px; align-items: center; }
+.preset-add-input {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 11px; color: var(--text); font-size: 15px;
+  outline: none; min-width: 0; -webkit-appearance: none;
+}
+.preset-add-input:focus { border-color: #58a6ff; box-shadow: 0 0 0 3px rgba(88,166,255,0.1); }
+.preset-add-input::placeholder { color: var(--text2); }
+.btn-add-preset {
+  background: rgba(63,185,80,0.15); border: 1px solid rgba(63,185,80,0.3);
+  color: var(--green); border-radius: 8px; padding: 9px 13px;
+  font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.btn-add-preset:active { opacity: 0.7; transform: scale(0.96); }
+
+/* =========== BUTTON =========== */
+.btn       { padding: 11px 18px; border-radius: 10px; border: none; cursor: pointer; font-size: 15px; font-weight: 700; user-select: none; }
+.btn-green { background: #238636; color: #fff; }
+.btn-green:active { background: #196129; transform: scale(0.98); }
+.btn-full  { width: 100%; padding: 14px; border-radius: 12px; font-size: 16px; }
+
+/* =========== WORKOUT ITEMS =========== */
+.workout-item {
+  background: var(--bg3); border-radius: 10px; padding: 12px 13px;
+  margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+  border-left: 3px solid transparent;
+}
+.workout-item.strength-item { border-left-color: var(--strength); }
+.workout-item.hiit-item     { border-left-color: var(--hiit); }
+.workout-item.running-item  { border-left-color: var(--running); }
+.workout-item.yoga-item     { border-left-color: var(--yoga); }
+.workout-item.stretch-item  { border-left-color: var(--stretch); }
+.workout-info  { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+.workout-badge { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.workout-name   { font-weight: 700; font-size: 14px; }
+.workout-detail { font-size: 12px; color: var(--text2); margin-top: 2px; line-height: 1.5; }
+.workout-delete {
+  background: none; border: none; color: var(--text2); cursor: pointer;
+  font-size: 18px; padding: 6px 8px; border-radius: 8px; flex-shrink: 0;
+  min-width: 38px; min-height: 38px; display: flex; align-items: center; justify-content: center;
+}
+.workout-delete:active { color: #f85149; background: rgba(248,81,73,0.15); }
+
+/* =========== EMPTY STATE =========== */
+.empty-state { text-align: center; padding: 28px 16px; }
+.empty-icon  { font-size: 44px; display: block; margin-bottom: 10px; opacity: 0.45; }
+.empty-text  { font-size: 14px; color: var(--text2); line-height: 1.7; }
+
+/* =========== STAT BOXES (flex) =========== */
+.stat-flex { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat-flex .stat-box { flex: 1; min-width: calc(33.33% - 8px); }
+.stat-box    { background: var(--bg3); border-radius: 11px; padding: 12px 6px; text-align: center; }
+.stat-num    { font-size: 22px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+.stat-label  { font-size: 10px; color: var(--text2); margin-top: 4px; line-height: 1.3; }
+.c-strength  { color: var(--strength); }
+.c-hiit      { color: var(--hiit); }
+.c-running   { color: var(--running); }
+.c-yoga      { color: var(--yoga); }
+.c-stretch   { color: var(--stretch); }
+
+/* =========== CALENDAR =========== */
+.cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cal-nav {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 9px;
+  padding: 7px 18px; color: var(--text); cursor: pointer; font-size: 16px; font-weight: 700;
+  min-height: 40px;
+}
+.cal-nav:active { background: var(--border); }
+.cal-month { font-size: 17px; font-weight: 800; }
+.cal-grid  { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-day-header { text-align: center; font-size: 11px; color: var(--text2); padding: 6px 0 8px; font-weight: 700; }
+.cal-day-header:first-child { color: #f85149; }
+.cal-day-header:last-child  { color: var(--running); }
+.cal-day {
+  min-height: 52px; background: var(--bg3); border-radius: 9px; padding: 5px 4px;
+  cursor: pointer; border: 1px solid transparent; position: relative;
+}
+.cal-day:active       { opacity: 0.75; }
+.cal-day.today        { border-color: #58a6ff !important; }
+.cal-day.today .cal-num { color: #58a6ff; font-weight: 800; }
+.cal-day.other-month  { opacity: 0.2; pointer-events: none; }
+.cal-day.selected     { border-color: var(--green) !important; background: rgba(63,185,80,0.08) !important; }
+.cal-day.has-workout  { background: #1c2128; }
+.cal-num  { font-size: 12px; color: var(--text2); line-height: 1; }
+.cal-dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+.cal-dot  { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.cal-dot.strength { background: var(--strength); }
+.cal-dot.hiit     { background: var(--hiit); }
+.cal-dot.running  { background: var(--running); }
+.cal-dot.yoga     { background: var(--yoga); }
+.cal-dot.stretch  { background: var(--stretch); }
+.day-detail { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 12px; }
+.day-detail-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.day-detail-title  { font-weight: 700; font-size: 15px; }
+.day-detail-close  {
+  background: none; border: none; color: var(--text2); font-size: 20px; cursor: pointer;
+  min-width: 36px; min-height: 36px; display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+}
+.day-detail-close:active { background: var(--bg3); }
+
+/* =========== STATS =========== */
+.stats-toggle { display: flex; background: var(--bg3); border-radius: 12px; padding: 4px; margin-bottom: 16px; gap: 4px; }
+.stats-toggle-btn { flex: 1; padding: 9px; border: none; background: none; color: var(--text2); border-radius: 9px; cursor: pointer; font-size: 14px; font-weight: 700; }
+.stats-toggle-btn.active { background: var(--bg2); color: var(--text); box-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+.stats-toggle-btn:active { opacity: 0.75; }
+.chart-wrap    { position: relative; height: 230px; margin-top: 4px; }
+.chart-wrap-sm { position: relative; height: 190px; margin-top: 4px; }
+.legend      { display: flex; gap: 14px; margin-top: 14px; justify-content: center; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+.legend-dot  { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+/* =========== ALERT =========== */
+.alert { background: rgba(247,129,102,0.12); border: 1px solid rgba(247,129,102,0.3); border-radius: 9px; padding: 10px 14px; font-size: 13px; color: var(--strength); margin-bottom: 12px; }
+
+/* =========== MODAL =========== */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.65); display: flex; align-items: flex-end;
+}
+.modal-sheet {
+  background: var(--bg2); border-radius: 20px 20px 0 0;
+  padding: 24px 20px; padding-bottom: calc(24px + var(--safe-b));
+  width: 100%; max-width: 680px; margin: 0 auto;
+  max-height: 82vh; overflow-y: auto; position: relative;
+}
+.modal-title { font-size: 16px; font-weight: 800; margin-bottom: 20px; }
+.modal-close {
+  position: absolute; top: 18px; right: 20px;
+  background: var(--bg3); border: none; color: var(--text2);
+  width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+  font-size: 16px; display: flex; align-items: center; justify-content: center;
+}
+.modal-close:active { opacity: 0.6; }
+
+/* color swatches */
+.color-swatches { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.color-swatch {
+  width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  border: 3px solid transparent; transition: all 0.15s; flex-shrink: 0;
+}
+.color-swatch.selected { border-color: #fff; transform: scale(1.15); }
+.color-swatch:active { transform: scale(0.9); }
+
+/* icon picker */
+.icon-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px; }
+.icon-btn {
+  padding: 10px 4px; border-radius: 10px; border: 2px solid transparent;
+  background: var(--bg3); cursor: pointer; font-size: 22px; text-align: center;
+  transition: all 0.15s;
+}
+.icon-btn.selected { border-color: #58a6ff; background: rgba(88,166,255,0.12); }
+.icon-btn:active { transform: scale(0.9); }
+
+/* manage list */
+.manage-list { display: flex; flex-direction: column; gap: 8px; }
+.manage-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg3); border-radius: 10px; padding: 12px 14px;
+}
+.manage-item-icon { font-size: 22px; flex-shrink: 0; }
+.manage-item-dot  { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.manage-item-name { flex: 1; font-weight: 700; font-size: 14px; }
+.manage-item-tag  { font-size: 11px; color: var(--text2); padding: 4px 8px; background: var(--bg2); border-radius: 6px; }
+.manage-item-del  {
+  background: none; border: none; color: var(--text2); cursor: pointer;
+  font-size: 18px; padding: 4px 6px; border-radius: 8px;
+  min-width: 34px; min-height: 34px; display: flex; align-items: center; justify-content: center;
+}
+.manage-item-del:active { color: #f85149; background: rgba(248,81,73,0.15); }
+.modal-note { font-size: 12px; color: var(--text2); text-align: center; margin-top: 12px; }
+
+/* =========== SCROLLBAR =========== */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <span class="header-logo">💪 FitLog</span>
+  <div class="header-right">
+    <span class="header-date" id="headerDate"></span>
+    <span class="streak-badge" id="headerStreak" style="display:none"></span>
+  </div>
+</header>
+
+<div class="content">
+
+  <!-- ============ RECORD TAB ============ -->
+  <div class="tab active" id="tab-record">
+
+    <div class="card">
+      <div class="card-title">記録する日付</div>
+      <div class="date-row">
+        <span class="date-row-label">📅</span>
+        <input type="date" class="date-input" id="record-date" onchange="onDateChange()">
+        <button class="btn-today" onclick="jumpToToday()">今日</button>
+      </div>
+
+      <!-- Type selector rendered by JS -->
+      <div class="type-selector" id="type-selector"></div>
+
+      <!-- 自重トレ form -->
+      <div id="form-strength">
+        <div class="form-group">
+          <div class="preset-label-row">
+            <label class="form-label">種目名</label>
+            <button class="preset-edit-btn" id="st-edit-btn" onclick="togglePresetEdit('strength')">＋ 編集</button>
+          </div>
+          <input type="text" class="form-input" id="st-exercise" placeholder="例：スクワット" autocomplete="off">
+          <div class="preset-wrap">
+            <div class="preset-scroll" id="st-presets"></div>
+            <div class="preset-add-row" id="st-add-row" style="display:none">
+              <input type="text" class="preset-add-input" id="st-add-input" placeholder="新しい種目名" autocomplete="off"
+                     onkeydown="if(event.key==='Enter')addPreset('strength')">
+              <button class="btn-add-preset" onclick="addPreset('strength')">追加</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">レップ数</label>
+            <input type="number" class="form-input" id="st-reps" placeholder="20" min="1" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label class="form-label">セット数</label>
+            <input type="number" class="form-input" id="st-sets" placeholder="3" min="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ（任意）</label>
+          <input type="text" class="form-input" id="st-note" placeholder="例：フォーム意識できた">
+        </div>
+      </div>
+
+      <!-- HIIT form -->
+      <div id="form-hiit" style="display:none">
+        <div class="form-group">
+          <div class="preset-label-row">
+            <label class="form-label">メニュー名</label>
+            <button class="preset-edit-btn" id="hi-edit-btn" onclick="togglePresetEdit('hiit')">＋ 編集</button>
+          </div>
+          <input type="text" class="form-input" id="hi-menu" placeholder="例：全身HIIT" autocomplete="off">
+          <div class="preset-wrap">
+            <div class="preset-scroll" id="hi-presets"></div>
+            <div class="preset-add-row" id="hi-add-row" style="display:none">
+              <input type="text" class="preset-add-input" id="hi-add-input" placeholder="新しいメニュー名" autocomplete="off"
+                     onkeydown="if(event.key==='Enter')addPreset('hiit')">
+              <button class="btn-add-preset" onclick="addPreset('hiit')">追加</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">時間 (分)</label>
+            <input type="number" class="form-input" id="hi-duration" placeholder="20" min="1" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ラウンド数</label>
+            <input type="number" class="form-input" id="hi-rounds" placeholder="4" min="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ（任意）</label>
+          <input type="text" class="form-input" id="hi-note" placeholder="例：きつかったけど最後まで！">
+        </div>
+      </div>
+
+      <!-- Running form -->
+      <div id="form-running" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">距離 (km)</label>
+            <input type="number" class="form-input" id="ru-distance" placeholder="5.0" min="0" step="0.1" inputmode="decimal">
+          </div>
+          <div class="form-group">
+            <label class="form-label">時間 (分)</label>
+            <input type="number" class="form-input" id="ru-duration" placeholder="30" min="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ（任意）</label>
+          <input type="text" class="form-input" id="ru-note" placeholder="例：今日は調子よかった">
+        </div>
+      </div>
+
+      <!-- Yoga form -->
+      <div id="form-yoga" style="display:none">
+        <div class="form-group">
+          <div class="preset-label-row">
+            <label class="form-label">メニュー名</label>
+            <button class="preset-edit-btn" id="yo-edit-btn" onclick="togglePresetEdit('yoga')">＋ 編集</button>
+          </div>
+          <input type="text" class="form-input" id="yo-menu" placeholder="例：太陽礼拝" autocomplete="off">
+          <div class="preset-wrap">
+            <div class="preset-scroll" id="yo-presets"></div>
+            <div class="preset-add-row" id="yo-add-row" style="display:none">
+              <input type="text" class="preset-add-input" id="yo-add-input" placeholder="新しいメニュー名" autocomplete="off"
+                     onkeydown="if(event.key==='Enter')addPreset('yoga')">
+              <button class="btn-add-preset" onclick="addPreset('yoga')">追加</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">時間 (分)</label>
+          <input type="number" class="form-input" id="yo-duration" placeholder="30" min="1" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ（任意）</label>
+          <input type="text" class="form-input" id="yo-note" placeholder="例：肩こりが楽になった">
+        </div>
+      </div>
+
+      <!-- Stretch form -->
+      <div id="form-stretch" style="display:none">
+        <div class="form-group">
+          <label class="form-label">時間 (分)</label>
+          <input type="number" class="form-input" id="sk-duration" placeholder="15" min="1" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ（任意）</label>
+          <input type="text" class="form-input" id="sk-note" placeholder="例：肩と股関節をほぐした">
+        </div>
+      </div>
+
+      <!-- Custom type form (shared) -->
+      <div id="form-custom" style="display:none">
+        <div class="form-group">
+          <label class="form-label">時間 (分)</label>
+          <input type="number" class="form-input" id="cu-duration" placeholder="30" min="1" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ（任意）</label>
+          <input type="text" class="form-input" id="cu-note" placeholder="例：今日の記録">
+        </div>
+      </div>
+
+      <div id="form-alert" class="alert" style="display:none"></div>
+      <button class="btn btn-green btn-full" onclick="addWorkout()">＋ 記録する</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="record-list-title">この日のワークアウト</div>
+      <div id="record-list">
+        <div class="empty-state">
+          <span class="empty-icon">🌟</span>
+          <span class="empty-text">まだ記録がありません<br>上のフォームから記録しましょう</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="record-summary-card" style="display:none">
+      <div class="card-title">この日のサマリー</div>
+      <div class="stat-flex" id="record-stat-grid"></div>
+    </div>
+
+  </div><!-- /tab-record -->
+
+  <!-- ============ CALENDAR TAB ============ -->
+  <div class="tab" id="tab-calendar">
+    <div class="card">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="calMove(-1)">‹</button>
+        <span class="cal-month" id="cal-month-label"></span>
+        <button class="cal-nav" onclick="calMove(1)">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <div class="day-detail" id="day-detail" style="display:none">
+      <div class="day-detail-header">
+        <span class="day-detail-title" id="day-detail-title"></span>
+        <button class="day-detail-close" onclick="closeDayDetail()">✕</button>
+      </div>
+      <div id="day-detail-list"></div>
+    </div>
+  </div>
+
+  <!-- ============ STATS TAB ============ -->
+  <div class="tab" id="tab-stats">
+    <div class="stats-toggle">
+      <button class="stats-toggle-btn active" id="stats-week-btn" onclick="showStats('week',this)">週間</button>
+      <button class="stats-toggle-btn" id="stats-month-btn" onclick="showStats('month',this)">月間</button>
+    </div>
+    <div class="stat-flex" id="stats-summary-grid" style="margin-bottom:14px"></div>
+    <div class="card">
+      <div class="card-title" id="bar-chart-title">今週のワークアウト</div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">種目別の割合</div>
+      <div class="chart-wrap-sm"><canvas id="pieChart"></canvas></div>
+      <div class="legend" id="pie-legend"></div>
+    </div>
+    <div class="card">
+      <div class="card-title" id="run-chart-title">ランニング距離 (km)</div>
+      <div class="chart-wrap"><canvas id="runChart"></canvas></div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<nav class="nav">
+  <button class="nav-btn active" data-tab="record"   onclick="showTab(this)">
+    <span class="nav-icon">✏️</span>記録
+  </button>
+  <button class="nav-btn" data-tab="calendar" onclick="showTab(this)">
+    <span class="nav-icon">📅</span>カレンダー
+  </button>
+  <button class="nav-btn" data-tab="stats" onclick="showTab(this)">
+    <span class="nav-icon">📊</span>統計
+  </button>
+</nav>
+
+<!-- ============ ADD / MANAGE TYPE MODAL ============ -->
+<div id="add-type-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal-sheet">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <!-- view: add -->
+    <div id="modal-add-view">
+      <div class="modal-title">種目を追加</div>
+      <div class="form-group">
+        <label class="form-label">種目名</label>
+        <input type="text" class="form-input" id="new-type-name" placeholder="例：水泳" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">アイコン</label>
+        <div class="icon-grid" id="icon-grid"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">カラー</label>
+        <div class="color-swatches" id="color-swatches"></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <button class="btn btn-green" style="flex:1;padding:13px" onclick="saveCustomType()">追加する</button>
+        <button class="btn" style="background:var(--bg3);color:var(--text2);flex:1;padding:13px" onclick="showModalView('manage')">種目を管理</button>
+      </div>
+    </div>
+
+    <!-- view: manage -->
+    <div id="modal-manage-view" style="display:none">
+      <div class="modal-title">種目の管理</div>
+      <div class="manage-list" id="manage-list"></div>
+      <p class="modal-note">※ デフォルト種目は削除できません</p>
+      <button class="btn" style="width:100%;margin-top:14px;background:var(--bg3);color:var(--text2);padding:12px" onclick="showModalView('add')">← 種目を追加する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================================================
+   STORAGE
+=================================================== */
+const STORAGE_KEY = 'fitlog_v1';
+const PRESET_KEY  = 'fitlog_presets_v1';
+const CUSTOM_KEY  = 'fitlog_custom_types_v1';
+
+function getData()         { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }       catch(e) { return {}; } }
+function saveData(d)       { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+function getPresets()      { try { return JSON.parse(localStorage.getItem(PRESET_KEY))  || deepCopyDefaults(); } catch(e) { return deepCopyDefaults(); } }
+function savePresets(p)    { localStorage.setItem(PRESET_KEY, JSON.stringify(p)); }
+function deepCopyDefaults(){ return JSON.parse(JSON.stringify(DEFAULT_PRESETS)); }
+function getCustomTypes()  { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY)) || []; } catch(e) { return []; } }
+function saveCustomTypes(t){ localStorage.setItem(CUSTOM_KEY, JSON.stringify(t)); }
+function dateKey(d)  { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayKey()  { return dateKey(new Date()); }
+
+/* ===================================================
+   CONSTANTS
+=================================================== */
+const BUILTIN_TYPES = [
+  { id:'strength', name:'自重トレ',   icon:'💪', color:'#f78166' },
+  { id:'hiit',     name:'HIIT',       icon:'⚡', color:'#ff9500' },
+  { id:'running',  name:'ランニング', icon:'🏃', color:'#58a6ff' },
+  { id:'yoga',     name:'ヨガ',       icon:'🧘', color:'#bc8cff' },
+  { id:'stretch',  name:'ストレッチ', icon:'🤸', color:'#26d9b5' },
+];
+const CUSTOM_ICONS  = ['🏊','🚴','🏸','⚽','🥊','🏋️','🤾','🏄','⛹️','🥋','🎾','🏓','🎿','🏇','🤽','🧗','🤺','🏂','🎯','🧩'];
+const CUSTOM_COLORS = ['#ff6b9d','#ffd700','#a8e6cf','#ff8b94','#dda0dd','#87ceeb','#f0e68c','#98d8c8','#ffb347','#b8d4f1'];
+
+const DEFAULT_PRESETS = {
+  strength: [
+    'スクワット','ワイドスクワット','ブルガリアンスクワット','ランジ','サイドランジ','カーテシーランジ',
+    'ヒップリフト','シングルレッグヒップリフト','ドンキーキック','ファイヤーハイドラント','クラムシェル',
+    'ヒップアブダクション','レッグキックバック',
+    'プランク','サイドプランク','クランチ','レッグレイズ','バイシクルクランチ','ロシアンツイスト',
+    'プッシュアップ','ワイドプッシュアップ','トライセプスディップス',
+    'バーピー','マウンテンクライマー','ジャンプスクワット'
+  ],
+  hiit: ['全身HIIT','お尻HIIT','腹筋HIIT','下半身HIIT','タバタ式（20秒×8セット）','カスタム'],
+  yoga: ['太陽礼拝','朝ヨガ','夜ヨガ','体幹ヨガ','リラックスヨガ']
+};
+
+const PRESET_CONFIG = {
+  strength: { scroll:'st-presets', addRow:'st-add-row', addInput:'st-add-input', fillId:'st-exercise', editBtn:'st-edit-btn' },
+  hiit:     { scroll:'hi-presets', addRow:'hi-add-row', addInput:'hi-add-input', fillId:'hi-menu',     editBtn:'hi-edit-btn' },
+  yoga:     { scroll:'yo-presets', addRow:'yo-add-row', addInput:'yo-add-input', fillId:'yo-menu',     editBtn:'yo-edit-btn' },
+};
+
+/* ===================================================
+   STATE
+=================================================== */
+let currentType = 'strength';
+let calYear, calMonth, selectedCalDay = null;
+let statsMode = 'week';
+let chartBar, chartPie, chartRun;
+const editModes = { strength:false, hiit:false, yoga:false };
+let selectedIcon  = CUSTOM_ICONS[0];
+let selectedColor = CUSTOM_COLORS[0];
+
+/* ===================================================
+   INIT
+=================================================== */
+window.addEventListener('DOMContentLoaded', () => {
+  const now = new Date();
+  calYear  = now.getFullYear();
+  calMonth = now.getMonth();
+  document.getElementById('headerDate').textContent =
+    now.toLocaleDateString('ja-JP', {year:'numeric', month:'long', day:'numeric', weekday:'short'});
+  document.getElementById('record-date').value = dateKey(now);
+  renderTypeSelector();
+  buildPresets();
+  renderRecordList();
+  renderCalendar();
+  updateStreakBadge();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+});
+
+/* ===================================================
+   HELPERS
+=================================================== */
+function getAllTypes()    { return [...BUILTIN_TYPES, ...getCustomTypes()]; }
+function isBuiltin(id)   { return BUILTIN_TYPES.some(t => t.id === id); }
+function getTypeInfo(id) { return getAllTypes().find(t => t.id === id) || { id, name:id, icon:'🏃', color:'#8b949e' }; }
+function hexToRgba(hex, a) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function getSelectedDateKey() { return document.getElementById('record-date').value || todayKey(); }
+function getSelectedDate() {
+  const v=getSelectedDateKey(), [y,m,d]=v.split('-').map(Number);
+  return new Date(y,m-1,d);
+}
+function jumpToToday() { document.getElementById('record-date').value = dateKey(new Date()); renderRecordList(); }
+function onDateChange() { renderRecordList(); }
+function calcStreak() {
+  const data=getData(); let streak=0; const d=new Date();
+  if(!data[dateKey(d)]||!data[dateKey(d)].length) d.setDate(d.getDate()-1);
+  for(let i=0;i<400;i++){
+    const k=dateKey(d);
+    if(data[k]&&data[k].length){streak++;d.setDate(d.getDate()-1);} else break;
+  }
+  return streak;
+}
+function updateStreakBadge() {
+  const s=calcStreak(), el=document.getElementById('headerStreak');
+  if(s>0){el.textContent=`🔥 ${s}日連続`;el.style.display='inline-block';} else el.style.display='none';
+}
+function showAlert(msg) {
+  const el=document.getElementById('form-alert');
+  el.textContent=msg; el.style.display='block';
+  setTimeout(()=>el.style.display='none',3000);
+}
+function buildPresets() { ['strength','hiit','yoga'].forEach(renderPresets); }
+
+/* ===================================================
+   TYPE SELECTOR
+=================================================== */
+function renderTypeSelector() {
+  const all = getAllTypes();
+  let html = '';
+  all.forEach((t, i) => {
+    const active = t.id === currentType;
+    // Layout: built-in index 0-2 → span2, index 3-4 → span3 (wide); custom → span2
+    let cls = 'type-btn';
+    if(isBuiltin(t.id) && i >= 3) cls += ' wide';
+    if(active) cls += ' active';
+
+    // Inline style only needed for active custom types
+    let btnStyle = '';
+    let lblStyle = '';
+    if(active && !isBuiltin(t.id)) {
+      btnStyle = `style="border-color:${t.color};background:${hexToRgba(t.color,0.12)}"`;
+      lblStyle = `style="color:${t.color}"`;
+    }
+
+    html += `<div class="${cls}" data-type="${t.id}" onclick="selectType('${t.id}')" ${btnStyle}>
+      <span class="type-icon">${t.icon}</span>
+      <span class="type-label" ${lblStyle}>${t.name}</span>
+    </div>`;
+  });
+  html += `<div class="type-btn-add" onclick="openModal('add')">
+    <span class="add-icon">＋</span>
+    <span class="add-label">追加</span>
+  </div>`;
+  document.getElementById('type-selector').innerHTML = html;
+}
+
+function selectType(type) {
+  currentType = type;
+  renderTypeSelector();
+  // Hide all forms
+  [...BUILTIN_TYPES.map(t=>t.id), 'custom'].forEach(id => {
+    const el = document.getElementById('form-' + id);
+    if(el) el.style.display = 'none';
+  });
+  document.getElementById('form-alert').style.display = 'none';
+  // Show appropriate form
+  if(isBuiltin(type)) {
+    document.getElementById('form-' + type).style.display = 'block';
+  } else {
+    document.getElementById('form-custom').style.display = 'block';
+  }
+}
+
+/* ===================================================
+   MODAL
+=================================================== */
+function openModal(view) {
+  document.getElementById('add-type-modal').style.display = 'flex';
+  showModalView(view);
+}
+function closeModal() {
+  document.getElementById('add-type-modal').style.display = 'none';
+}
+function showModalView(view) {
+  document.getElementById('modal-add-view').style.display    = view==='add'    ? 'block' : 'none';
+  document.getElementById('modal-manage-view').style.display = view==='manage' ? 'block' : 'none';
+  if(view === 'add')    initModalAdd();
+  if(view === 'manage') renderManageList();
+}
+function initModalAdd() {
+  document.getElementById('new-type-name').value = '';
+  selectedIcon  = CUSTOM_ICONS[0];
+  selectedColor = CUSTOM_COLORS[0];
+  document.getElementById('icon-grid').innerHTML = CUSTOM_ICONS.map((ic,i) =>
+    `<button class="icon-btn${i===0?' selected':''}" onclick="pickIcon(this,'${ic}')">${ic}</button>`
+  ).join('');
+  document.getElementById('color-swatches').innerHTML = CUSTOM_COLORS.map((c,i) =>
+    `<div class="color-swatch${i===0?' selected':''}" style="background:${c}" onclick="pickColor(this,'${c}')"></div>`
+  ).join('');
+}
+function pickIcon(el, icon) {
+  selectedIcon = icon;
+  document.querySelectorAll('.icon-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function pickColor(el, color) {
+  selectedColor = color;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function saveCustomType() {
+  const name = document.getElementById('new-type-name').value.trim();
+  if(!name) { document.getElementById('new-type-name').focus(); return; }
+  const customs = getCustomTypes();
+  customs.push({ id:'c_'+Date.now(), name, icon:selectedIcon, color:selectedColor });
+  saveCustomTypes(customs);
+  closeModal();
+  renderTypeSelector();
+}
+function deleteCustomType(id) {
+  saveCustomTypes(getCustomTypes().filter(t => t.id !== id));
+  if(currentType === id) selectType('strength');
+  else renderTypeSelector();
+  renderManageList();
+}
+function renderManageList() {
+  const customs = getCustomTypes();
+  const rows = [
+    ...BUILTIN_TYPES.map(t => `
+      <div class="manage-item">
+        <span class="manage-item-icon">${t.icon}</span>
+        <span class="manage-item-dot" style="background:${t.color}"></span>
+        <span class="manage-item-name">${t.name}</span>
+        <span class="manage-item-tag">固定</span>
+      </div>`),
+    ...customs.map(t => `
+      <div class="manage-item">
+        <span class="manage-item-icon">${t.icon}</span>
+        <span class="manage-item-dot" style="background:${t.color}"></span>
+        <span class="manage-item-name">${t.name}</span>
+        <button class="manage-item-del" onclick="deleteCustomType('${t.id}')">🗑️</button>
+      </div>`)
+  ];
+  document.getElementById('manage-list').innerHTML = rows.join('') ||
+    '<p style="color:var(--text2);font-size:13px;text-align:center;padding:16px">カスタム種目はまだありません</p>';
+}
+
+/* ===================================================
+   PRESET MANAGEMENT
+=================================================== */
+function renderPresets(type) {
+  const cfg=PRESET_CONFIG[type], items=getPresets()[type]||[], isEdit=editModes[type];
+  document.getElementById(cfg.scroll).innerHTML = items.map(p => {
+    const safe = p.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    if(isEdit) {
+      return `<span class="preset-tag deletable">` +
+        `<span class="tag-label" onclick="document.getElementById('${cfg.fillId}').value='${safe}'">${p}</span>` +
+        `<button class="tag-del" onclick="deletePreset('${type}','${safe}')">×</button></span>`;
+    }
+    return `<span class="preset-tag" onclick="document.getElementById('${cfg.fillId}').value='${safe}'">${p}</span>`;
+  }).join('');
+  document.getElementById(cfg.addRow).style.display = isEdit ? 'flex' : 'none';
+  const btn = document.getElementById(cfg.editBtn);
+  if(isEdit) { btn.textContent='完了'; btn.classList.add('editing'); }
+  else       { btn.textContent='＋ 編集'; btn.classList.remove('editing'); }
+}
+function togglePresetEdit(type) { editModes[type] = !editModes[type]; renderPresets(type); }
+function deletePreset(type, name) {
+  const p=getPresets(); p[type]=(p[type]||[]).filter(x=>x!==name);
+  savePresets(p); renderPresets(type);
+}
+function addPreset(type) {
+  const cfg=PRESET_CONFIG[type], input=document.getElementById(cfg.addInput);
+  const name=input.value.trim(); if(!name) return;
+  const p=getPresets();
+  if(!(p[type]||[]).includes(name)){ if(!p[type]) p[type]=[]; p[type].push(name); savePresets(p); }
+  input.value=''; renderPresets(type);
+}
+
+/* ===================================================
+   TAB NAVIGATION
+=================================================== */
+function showTab(btn) {
+  const name=btn.dataset.tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='stats')    renderStats();
+  if(name==='calendar') renderCalendar();
+}
+
+/* ===================================================
+   ADD WORKOUT
+=================================================== */
+function addWorkout() {
+  const dk=getSelectedDateKey(), data=getData();
+  if(!data[dk]) data[dk]=[];
+  const w={id:Date.now(), type:currentType};
+
+  if(currentType==='strength') {
+    const ex=document.getElementById('st-exercise').value.trim();
+    const sets=parseInt(document.getElementById('st-sets').value);
+    const reps=parseInt(document.getElementById('st-reps').value);
+    if(!ex){showAlert('種目名を入力してください'); return;}
+    w.exercise=ex; w.sets=isNaN(sets)?1:sets; w.reps=isNaN(reps)?1:reps;
+    w.note=document.getElementById('st-note').value.trim();
+    ['st-exercise','st-sets','st-reps','st-note'].forEach(id=>document.getElementById(id).value='');
+
+  } else if(currentType==='hiit') {
+    const menu=document.getElementById('hi-menu').value.trim();
+    const dur=parseInt(document.getElementById('hi-duration').value);
+    const rounds=parseInt(document.getElementById('hi-rounds').value);
+    if(!menu){showAlert('メニュー名を入力してください'); return;}
+    w.menu=menu; w.duration=isNaN(dur)?0:dur; w.rounds=isNaN(rounds)?0:rounds;
+    w.note=document.getElementById('hi-note').value.trim();
+    ['hi-menu','hi-duration','hi-rounds','hi-note'].forEach(id=>document.getElementById(id).value='');
+
+  } else if(currentType==='running') {
+    const dist=parseFloat(document.getElementById('ru-distance').value);
+    const dur=parseInt(document.getElementById('ru-duration').value);
+    if(isNaN(dist)||dist<=0){showAlert('距離を入力してください'); return;}
+    w.distance=dist; w.duration=isNaN(dur)?0:dur;
+    w.note=document.getElementById('ru-note').value.trim();
+    ['ru-distance','ru-duration','ru-note'].forEach(id=>document.getElementById(id).value='');
+
+  } else if(currentType==='yoga') {
+    const menu=document.getElementById('yo-menu').value.trim();
+    const dur=parseInt(document.getElementById('yo-duration').value);
+    if(!menu){showAlert('メニュー名を入力してください'); return;}
+    w.menu=menu; w.duration=isNaN(dur)?0:dur;
+    w.note=document.getElementById('yo-note').value.trim();
+    ['yo-menu','yo-duration','yo-note'].forEach(id=>document.getElementById(id).value='');
+
+  } else if(currentType==='stretch') {
+    const dur=parseInt(document.getElementById('sk-duration').value);
+    if(isNaN(dur)||dur<=0){showAlert('時間を入力してください'); return;}
+    w.duration=dur;
+    w.note=document.getElementById('sk-note').value.trim();
+    ['sk-duration','sk-note'].forEach(id=>document.getElementById(id).value='');
+
+  } else {
+    // Custom type
+    const dur=parseInt(document.getElementById('cu-duration').value);
+    if(isNaN(dur)||dur<=0){showAlert('時間を入力してください'); return;}
+    w.duration=dur;
+    w.note=document.getElementById('cu-note').value.trim();
+    ['cu-duration','cu-note'].forEach(id=>document.getElementById(id).value='');
+  }
+
+  data[dk].push(w); saveData(data);
+  renderRecordList(); updateStreakBadge();
+}
+
+/* ===================================================
+   RECORD LIST
+=================================================== */
+function renderRecordList() {
+  const dk=getSelectedDateKey(), ws=getData()[dk]||[];
+  const d=getSelectedDate(), tk=todayKey();
+  const yk=dateKey(new Date(new Date().setDate(new Date().getDate()-1)));
+  const lbl=dk===tk?'今日':dk===yk?'昨日':d.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
+  document.getElementById('record-list-title').textContent=`${lbl}のワークアウト（${ws.length}件）`;
+  if(!ws.length) {
+    document.getElementById('record-list').innerHTML=`<div class="empty-state">
+      <span class="empty-icon">🌟</span>
+      <span class="empty-text">まだ記録がありません<br>上のフォームから記録しましょう</span>
+    </div>`;
+    document.getElementById('record-summary-card').style.display='none'; return;
+  }
+  document.getElementById('record-list').innerHTML=ws.map(w=>workoutCard(w,dk)).join('');
+  renderDaySummary(ws);
+}
+
+function workoutCard(w, dk) {
+  const info = getTypeInfo(w.type);
+  let name, detail;
+  if(w.type==='strength')     { name=w.exercise||'自重トレ'; detail=`${w.reps}回 × ${w.sets}セット${w.note?'　'+w.note:''}`; }
+  else if(w.type==='hiit')    { name=w.menu||'HIIT'; const d=w.duration>0?w.duration+'分':'', r=w.rounds>0?w.rounds+'ラウンド':''; detail=[d,r].filter(Boolean).join(' / ')+(w.note?'　'+w.note:''); }
+  else if(w.type==='running') { name='ランニング'; const pace=(w.duration>0&&w.distance>0)?`　${(w.duration/w.distance).toFixed(1)}分/km`:''; detail=`${w.distance}km / ${w.duration}分${pace}${w.note?'　'+w.note:''}`; }
+  else if(w.type==='yoga')    { name=w.menu||'ヨガ'; detail=`${w.duration>0?w.duration+'分':''}${w.note?'　'+w.note:''}`; }
+  else if(w.type==='stretch') { name='ストレッチ'; detail=`${w.duration>0?w.duration+'分':''}${w.note?'　'+w.note:''}`; }
+  else                        { name=info.name; detail=`${w.duration>0?w.duration+'分':''}${w.note?'　'+w.note:''}`; }
+  const borderStyle = isBuiltin(w.type) ? '' : `style="border-left-color:${info.color}"`;
+  return `<div class="workout-item ${w.type}-item" ${borderStyle}>
+    <div class="workout-info">
+      <span class="workout-badge">${info.icon}</span>
+      <div><div class="workout-name">${name}</div><div class="workout-detail">${detail}</div></div>
+    </div>
+    <button class="workout-delete" onclick="deleteWorkout('${dk}',${w.id})">✕</button>
+  </div>`;
+}
+
+function workoutCardSimple(w) {
+  const info = getTypeInfo(w.type);
+  let name, detail;
+  if(w.type==='strength')     { name=w.exercise||'自重トレ'; detail=`${w.reps}回 × ${w.sets}セット`; }
+  else if(w.type==='hiit')    { name=w.menu||'HIIT'; detail=`${w.duration>0?w.duration+'分':''}${w.rounds>0?' '+w.rounds+'ラウンド':''}`; }
+  else if(w.type==='running') { name='ランニング'; detail=`${w.distance}km / ${w.duration}分`; }
+  else if(w.type==='yoga')    { name=w.menu||'ヨガ'; detail=`${w.duration}分`; }
+  else if(w.type==='stretch') { name='ストレッチ'; detail=`${w.duration}分`; }
+  else                        { name=info.name; detail=`${w.duration>0?w.duration+'分':''}`; }
+  const borderStyle = isBuiltin(w.type) ? '' : `style="border-left-color:${info.color}"`;
+  return `<div class="workout-item ${w.type}-item" ${borderStyle}>
+    <div class="workout-info">
+      <span class="workout-badge">${info.icon}</span>
+      <div><div class="workout-name">${name}</div><div class="workout-detail">${detail}</div></div>
+    </div>
+  </div>`;
+}
+
+function deleteWorkout(dk, id) {
+  const data=getData(); if(!data[dk]) return;
+  data[dk]=data[dk].filter(w=>w.id!==id);
+  if(!data[dk].length) delete data[dk];
+  saveData(data); renderRecordList(); updateStreakBadge();
+  if(document.getElementById('tab-calendar').classList.contains('active')) renderCalendar();
+}
+
+function renderDaySummary(ws) {
+  document.getElementById('record-summary-card').style.display='block';
+  const sC  = ws.filter(w=>w.type==='strength').length;
+  const hM  = ws.filter(w=>w.type==='hiit').reduce((a,w)=>a+(w.duration||0),0);
+  const rD  = ws.filter(w=>w.type==='running').reduce((a,w)=>a+(w.distance||0),0);
+  const yM  = ws.filter(w=>w.type==='yoga').reduce((a,w)=>a+(w.duration||0),0);
+  const stM = ws.filter(w=>w.type==='stretch').reduce((a,w)=>a+(w.duration||0),0);
+  let html = `
+    <div class="stat-box"><div class="stat-num c-strength">${sC}</div><div class="stat-label">自重種目</div></div>
+    <div class="stat-box"><div class="stat-num c-hiit">${hM>0?hM+'分':'—'}</div><div class="stat-label">HIIT時間</div></div>
+    <div class="stat-box"><div class="stat-num c-running">${rD>0?rD.toFixed(1)+'km':'—'}</div><div class="stat-label">走行距離</div></div>
+    <div class="stat-box"><div class="stat-num c-yoga">${yM>0?yM+'分':'—'}</div><div class="stat-label">ヨガ時間</div></div>
+    <div class="stat-box"><div class="stat-num c-stretch">${stM>0?stM+'分':'—'}</div><div class="stat-label">ストレッチ</div></div>`;
+  getCustomTypes().forEach(t => {
+    const m = ws.filter(w=>w.type===t.id).reduce((a,w)=>a+(w.duration||0),0);
+    if(m > 0) html += `<div class="stat-box"><div class="stat-num" style="color:${t.color}">${m}分</div><div class="stat-label">${t.name}</div></div>`;
+  });
+  document.getElementById('record-stat-grid').innerHTML = html;
+}
+
+/* ===================================================
+   CALENDAR
+=================================================== */
+function renderCalendar() {
+  const data=getData(), now=new Date();
+  document.getElementById('cal-month-label').textContent=`${calYear}年 ${calMonth+1}月`;
+  const grid=document.getElementById('cal-grid'); grid.innerHTML='';
+  ['日','月','火','水','木','金','土'].forEach(d=>{
+    const h=document.createElement('div'); h.className='cal-day-header'; h.textContent=d; grid.appendChild(h);
+  });
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMon=new Date(calYear,calMonth+1,0).getDate();
+  const daysInPrev=new Date(calYear,calMonth,0).getDate();
+  for(let i=firstDay-1;i>=0;i--) grid.appendChild(buildCalDay(daysInPrev-i,calYear,calMonth-1,data,now,true));
+  for(let d=1;d<=daysInMon;d++)  grid.appendChild(buildCalDay(d,calYear,calMonth,data,now,false));
+  const rem=(7-((firstDay+daysInMon)%7))%7;
+  for(let d=1;d<=rem;d++)        grid.appendChild(buildCalDay(d,calYear,calMonth+1,data,now,true));
+}
+
+function buildCalDay(d,year,month,data,now,other) {
+  const el=document.createElement('div'); el.className='cal-day';
+  const adj=new Date(year,month,d), dk=dateKey(adj);
+  if(other)             el.classList.add('other-month');
+  if(dk===dateKey(now)) el.classList.add('today');
+  if(selectedCalDay===dk) el.classList.add('selected');
+  el.innerHTML=`<div class="cal-num">${d}</div>`;
+  const ws=data[dk]||[];
+  if(ws.length){
+    el.classList.add('has-workout');
+    const dots=document.createElement('div'); dots.className='cal-dots';
+    if(ws.some(w=>w.type==='strength')) dots.innerHTML+='<div class="cal-dot strength"></div>';
+    if(ws.some(w=>w.type==='hiit'))     dots.innerHTML+='<div class="cal-dot hiit"></div>';
+    if(ws.some(w=>w.type==='running'))  dots.innerHTML+='<div class="cal-dot running"></div>';
+    if(ws.some(w=>w.type==='yoga'))     dots.innerHTML+='<div class="cal-dot yoga"></div>';
+    if(ws.some(w=>w.type==='stretch'))  dots.innerHTML+='<div class="cal-dot stretch"></div>';
+    getCustomTypes().forEach(t => {
+      if(ws.some(w=>w.type===t.id)) dots.innerHTML+=`<div class="cal-dot" style="background:${t.color}"></div>`;
+    });
+    el.appendChild(dots);
+  }
+  if(!other) el.onclick=()=>showDayDetail(dk,ws,adj);
+  return el;
+}
+
+function calMove(dir) {
+  calMonth+=dir;
+  if(calMonth<0){calMonth=11;calYear--;} if(calMonth>11){calMonth=0;calYear++;}
+  selectedCalDay=null; document.getElementById('day-detail').style.display='none'; renderCalendar();
+}
+function showDayDetail(dk,ws,dateObj) {
+  selectedCalDay=dk; renderCalendar();
+  document.getElementById('day-detail-title').textContent=dateObj.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+  document.getElementById('day-detail-list').innerHTML=ws.length
+    ?ws.map(workoutCardSimple).join('')
+    :'<div class="empty-state" style="padding:10px 0"><span class="empty-text" style="font-size:13px">この日の記録はありません</span></div>';
+  const panel=document.getElementById('day-detail');
+  panel.style.display='block';
+  setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'nearest'}),80);
+}
+function closeDayDetail() {
+  selectedCalDay=null; document.getElementById('day-detail').style.display='none'; renderCalendar();
+}
+
+/* ===================================================
+   STATS
+=================================================== */
+function showStats(mode,btn) {
+  statsMode=mode;
+  document.querySelectorAll('.stats-toggle-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderStats();
+}
+function renderStats() {
+  const data=getData(), now=new Date();
+  statsMode==='week' ? renderWeekStats(data,now) : renderMonthStats(data,now);
+}
+
+function aggregateDays(dayKeys, data) {
+  let tS=0,tH=0,tR=0,tY=0,tSt=0, tHMin=0,tDist=0,tYMin=0,tStMin=0;
+  const bS=[],bH=[],bR=[],bY=[],bSt=[],runD=[];
+  const customs = getCustomTypes();
+  const cCounts={}, cMins={}, cPerDay={};
+  customs.forEach(t=>{ cCounts[t.id]=0; cMins[t.id]=0; cPerDay[t.id]=[]; });
+
+  dayKeys.forEach(dk=>{
+    const ws=data[dk]||[];
+    const s=ws.filter(w=>w.type==='strength').length;
+    const h=ws.filter(w=>w.type==='hiit').length;
+    const r=ws.filter(w=>w.type==='running').length;
+    const y=ws.filter(w=>w.type==='yoga').length;
+    const st=ws.filter(w=>w.type==='stretch').length;
+    const hmin=ws.filter(w=>w.type==='hiit').reduce((a,w)=>a+(w.duration||0),0);
+    const dist=ws.filter(w=>w.type==='running').reduce((a,w)=>a+(w.distance||0),0);
+    const ymin=ws.filter(w=>w.type==='yoga').reduce((a,w)=>a+(w.duration||0),0);
+    const stmin=ws.filter(w=>w.type==='stretch').reduce((a,w)=>a+(w.duration||0),0);
+    tS+=s; tH+=h; tR+=r; tY+=y; tSt+=st;
+    tHMin+=hmin; tDist+=dist; tYMin+=ymin; tStMin+=stmin;
+    bS.push(s); bH.push(h); bR.push(r); bY.push(y); bSt.push(st);
+    runD.push(parseFloat(dist.toFixed(2)));
+    customs.forEach(t=>{
+      const cnt=ws.filter(w=>w.type===t.id).length;
+      cCounts[t.id]+=cnt;
+      cMins[t.id]+=ws.filter(w=>w.type===t.id).reduce((a,w)=>a+(w.duration||0),0);
+      cPerDay[t.id].push(cnt);
+    });
+  });
+  return { tS,tH,tR,tY,tSt, tHMin,tDist,tYMin,tStMin, bS,bH,bR,bY,bSt, runD, cCounts,cMins,cPerDay, customs };
+}
+
+function renderWeekStats(data,now) {
+  const days=[],labels=[];
+  const off=now.getDay()===0?-6:1-now.getDay();
+  for(let i=0;i<7;i++){const d=new Date(now);d.setDate(now.getDate()+off+i);days.push(dateKey(d));labels.push(['月','火','水','木','金','土','日'][i]);}
+  const s=aggregateDays(days,data);
+  setSummaryBoxes(s);
+  document.getElementById('bar-chart-title').textContent='今週のワークアウト記録';
+  document.getElementById('run-chart-title').textContent='今週のランニング距離 (km)';
+  drawBarChart(labels,s); drawPieChart(s); drawRunChart(labels,s.runD,false);
+}
+
+function renderMonthStats(data,now) {
+  const year=now.getFullYear(),month=now.getMonth(),dim=new Date(year,month+1,0).getDate();
+  const wS=[0,0,0,0,0],wH=[0,0,0,0,0],wR=[0,0,0,0,0],wY=[0,0,0,0,0],wSt=[0,0,0,0,0];
+  let tS=0,tH=0,tR=0,tY=0,tSt=0,tHMin=0,tDist=0,tYMin=0,tStMin=0;
+  const customs=getCustomTypes(), cCounts={}, cMins={}, wC={};
+  customs.forEach(t=>{ cCounts[t.id]=0; cMins[t.id]=0; wC[t.id]=[0,0,0,0,0]; });
+  const runD=[];
+
+  for(let d=1;d<=dim;d++){
+    const dk=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ws=data[dk]||[], wi=Math.min(Math.floor((d-1)/7),4);
+    ws.forEach(w=>{
+      if(w.type==='strength'){tS++;wS[wi]++;}
+      if(w.type==='hiit')    {tH++;wH[wi]++;tHMin+=(w.duration||0);}
+      if(w.type==='running') {tR++;wR[wi]++;tDist+=(w.distance||0);}
+      if(w.type==='yoga')    {tY++;wY[wi]++;tYMin+=(w.duration||0);}
+      if(w.type==='stretch') {tSt++;wSt[wi]++;tStMin+=(w.duration||0);}
+      customs.forEach(t=>{ if(w.type===t.id){cCounts[t.id]++;cMins[t.id]+=(w.duration||0);wC[t.id][wi]++;} });
+    });
+    runD.push(parseFloat(ws.filter(w=>w.type==='running').reduce((a,w)=>a+(w.distance||0),0).toFixed(2)));
+  }
+  const wkL=['第1週','第2週','第3週','第4週','第5週'];
+  const allDayLabels=Array.from({length:dim},(_,i)=>String(i+1));
+  const s={tS,tH,tR,tY,tSt,tHMin,tDist,tYMin,tStMin,bS:wS,bH:wH,bR:wR,bY:wY,bSt:wSt,runD,cCounts,cMins,cPerDay:wC,customs};
+  setSummaryBoxes(s);
+  document.getElementById('bar-chart-title').textContent='今月の週別ワークアウト';
+  document.getElementById('run-chart-title').textContent='今月のランニング距離推移 (km)';
+  drawBarChart(wkL,s); drawPieChart(s); drawRunChart(allDayLabels,runD,true);
+}
+
+function setSummaryBoxes(s) {
+  let html = `
+    <div class="stat-box"><div class="stat-num c-strength">${s.tS}</div><div class="stat-label">自重種目数</div></div>
+    <div class="stat-box"><div class="stat-num c-hiit">${s.tHMin>0?s.tHMin+'分':'—'}</div><div class="stat-label">HIIT時間</div></div>
+    <div class="stat-box"><div class="stat-num c-running">${s.tDist>0?s.tDist.toFixed(1)+'km':'—'}</div><div class="stat-label">走行距離</div></div>
+    <div class="stat-box"><div class="stat-num c-yoga">${s.tYMin>0?s.tYMin+'分':'—'}</div><div class="stat-label">ヨガ時間</div></div>
+    <div class="stat-box"><div class="stat-num c-stretch">${s.tStMin>0?s.tStMin+'分':'—'}</div><div class="stat-label">ストレッチ</div></div>`;
+  (s.customs||[]).forEach(t => {
+    const m=s.cMins&&s.cMins[t.id]?s.cMins[t.id]:0;
+    html+=`<div class="stat-box"><div class="stat-num" style="color:${t.color}">${m>0?m+'分':'—'}</div><div class="stat-label">${t.name}</div></div>`;
+  });
+  document.getElementById('stats-summary-grid').innerHTML = html;
+}
+
+/* ===================================================
+   CHARTS
+=================================================== */
+const GC='#21262d', LOPTS={responsive:true,maintainAspectRatio:false};
+
+function drawBarChart(labels, s) {
+  if(chartBar) chartBar.destroy();
+  const datasets = [
+    {label:'自重トレ',   data:s.bS,  backgroundColor:'rgba(247,129,102,0.82)', borderRadius:6,borderSkipped:false},
+    {label:'HIIT',       data:s.bH,  backgroundColor:'rgba(255,149,0,0.82)',   borderRadius:6,borderSkipped:false},
+    {label:'ランニング', data:s.bR,  backgroundColor:'rgba(88,166,255,0.82)',  borderRadius:6,borderSkipped:false},
+    {label:'ヨガ',       data:s.bY,  backgroundColor:'rgba(188,140,255,0.82)', borderRadius:6,borderSkipped:false},
+    {label:'ストレッチ', data:s.bSt, backgroundColor:'rgba(38,217,181,0.82)',  borderRadius:6,borderSkipped:false},
+  ];
+  (s.customs||[]).forEach(t => {
+    const d = s.cPerDay&&s.cPerDay[t.id] ? s.cPerDay[t.id] : labels.map(()=>0);
+    datasets.push({label:t.name, data:d, backgroundColor:hexToRgba(t.color,0.82), borderRadius:6, borderSkipped:false});
+  });
+  chartBar=new Chart(document.getElementById('barChart').getContext('2d'),{
+    type:'bar', data:{labels,datasets},
+    options:{...LOPTS,
+      plugins:{legend:{labels:{color:'#8b949e',font:{size:10}}}},
+      scales:{
+        x:{stacked:true,ticks:{color:'#8b949e',font:{size:11}},grid:{color:GC}},
+        y:{stacked:true,ticks:{color:'#8b949e',stepSize:1},grid:{color:GC},beginAtZero:true}
+      }
+    }
+  });
+}
+
+function drawPieChart(s) {
+  if(chartPie) chartPie.destroy();
+  const customs = s.customs||[];
+  const labels  = ['自重トレ','HIIT','ランニング','ヨガ','ストレッチ', ...customs.map(t=>t.name)];
+  const rawData = [s.tS,s.tH,s.tR,s.tY,s.tSt, ...customs.map(t=>s.cCounts&&s.cCounts[t.id]||0)];
+  const bgColors = [
+    'rgba(247,129,102,0.85)','rgba(255,149,0,0.85)','rgba(88,166,255,0.85)',
+    'rgba(188,140,255,0.85)','rgba(38,217,181,0.85)',
+    ...customs.map(t=>hexToRgba(t.color,0.85))
+  ];
+  const total = rawData.reduce((a,v)=>a+v,0);
+  chartPie=new Chart(document.getElementById('pieChart').getContext('2d'),{
+    type:'doughnut',
+    data:{labels, datasets:[{
+      data:total>0?rawData:labels.map(()=>1),
+      backgroundColor:total>0?bgColors:labels.map(()=>'#1c2128'),
+      borderColor:'#0d1117',borderWidth:3,hoverOffset:8
+    }]},
+    options:{...LOPTS,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>total>0?` ${ctx.label}：${ctx.raw}回 (${Math.round(ctx.raw/total*100)}%)`:'データなし'}}
+      }
+    }
+  });
+  document.getElementById('pie-legend').innerHTML = labels.map((l,i)=>
+    `<div class="legend-item"><div class="legend-dot" style="background:${bgColors[i].replace('0.85','1')}"></div>${l}</div>`
+  ).join('');
+}
+
+function drawRunChart(labels,dists,limitTicks) {
+  if(chartRun) chartRun.destroy();
+  chartRun=new Chart(document.getElementById('runChart').getContext('2d'),{
+    type:'line',
+    data:{labels,datasets:[{
+      label:'km',data:dists,
+      borderColor:'rgba(88,166,255,0.9)',backgroundColor:'rgba(88,166,255,0.07)',
+      pointBackgroundColor:dists.map(v=>v>0?'#58a6ff':'rgba(88,166,255,0.2)'),
+      pointRadius:dists.map(v=>v>0?5:2),
+      fill:true,tension:0.35,borderWidth:2
+    }]},
+    options:{...LOPTS,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#8b949e',maxTicksLimit:limitTicks?10:7,font:{size:11}},grid:{color:GC}},
+        y:{ticks:{color:'#8b949e'},grid:{color:GC},beginAtZero:true}
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
